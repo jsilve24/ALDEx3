@@ -102,9 +102,16 @@ include \code{random} or \code{correlation}.}
 \value{
 An \code{aldex} list. \code{X} (P x N), \code{streaming},
 \code{method}, the resolved \code{test}, \code{p.adjust.method}, and
-\code{onesided} are always recorded. Here P is
-the coefficient count, D the feature count, N the observation count, and
-S the Monte Carlo draw count. \code{return.pars} controls:
+\code{onesided} are always recorded, along with the scale model settings.
+\code{scale.model} holds the function itself, including anonymous functions.
+\code{scale.args} lists the arguments passed to it through \code{...}
+after deprecated arguments are converted, plus non-NULL literal defaults
+such as \code{gamma = 0.5}. Computed defaults remain in the function.
+For supplied scale draws, \code{scale.model} is \code{"matrix"} and
+\code{scale.args} is empty.
+
+Here P is the coefficient count, D the feature count, N the observation
+count, and S the Monte Carlo draw count. \code{return.pars} controls:
 \describe{
 \item{estimate, std.error, df}{P x D x S arrays of fitted coefficients,
 within-fit standard errors, and degrees of freedom.}
@@ -203,6 +210,7 @@ X <- model.matrix(~ group, metadata)
 C <- matrix(c(0, 1), 1, dimnames = list("group difference", colnames(X)))
 fit <- aldex(Y, ~ group, metadata, nsample = 8, scale = clr.sm,
              gamma = 0.2, contrasts = C)
+fit$scale.args$gamma
 summary(fit, component = "contrasts")
 
 \donttest{
