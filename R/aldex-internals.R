@@ -17,7 +17,6 @@ aldex.sampler <- function(Y, X, nsample, scale=NULL, scale.args, return.pars) {
     logScale <- scale
   } else if (is.function(scale)) {
     req.args <- formalArgs(scale)
-    scale.args <- scale.args[intersect(names(scale.args), req.args)]
     if ("logComp" %in% req.args) scale.args$logComp <- logComp
     if ("X" %in% req.args) scale.args$X <- X
     if ("Y" %in% req.args) scale.args$Y <- Y

@@ -166,6 +166,39 @@ test_that("gamma is a validated standard deviation", {
   expect_error(tss.sm(X, logComp, gamma=Inf), "finite")
 })
 
+test_that("aldex records scale parameters independently of the draws", {
+  Y <- matrix(1:12, 2, 6)
+  X <- rbind(rep(1, 6), rep(0:1, each=3))
+  fit <- aldex(Y, X, nsample=4, scale=clr.sm, return.pars="X")
+  expect_identical(fit$scale.model, clr.sm)
+  expect_identical(fit$scale.args, list(gamma=0.5))
+
+  fit <- aldex(Y, X, nsample=4, scale=tss.sm, gamma=0)
+  expect_identical(fit$scale.args, list(gamma=0))
+
+  fit <- aldex(Y, X, nsample=4, scale=coefficient.sm,
+               c.mu=c(0, 2), c.cov=diag(2))
+  expect_identical(fit$scale.args, list(c.mu=c(0, 2), c.cov=diag(2)))
+
+  fit <- aldex(Y, X, nsample=4, scale=matrix(0, 6, 4))
+  expect_identical(fit$scale.model, "matrix")
+  expect_identical(fit$scale.args, list())
+})
+
+test_that("aldex retains anonymous scale functions and their arguments", {
+  Y <- matrix(1:12, 2, 6)
+  X <- rbind(rep(1, 6), rep(0:1, each=3))
+  fit <- aldex(Y, X, nsample=4, mu=2, shift=3,
+               scale=function(X, logComp, mu, gamma=0.25, ...) {
+                 matrix(mu + gamma + list(...)$shift, ncol(X), dim(logComp)[3])
+               })
+  expect_identical(fit$scale.args, list(mu=2, shift=3, gamma=0.25))
+  expect_true(all(fit$logScale == 5.25))
+  replay <- do.call(fit$scale.model, c(list(X=X, logComp=fit$logComp),
+                                      fit$scale.args))
+  expect_equal(replay, matrix(5.25, 6, 4))
+})
+
 test_that("aldex warns once for deprecated scale arguments when streaming", {
   Y <- matrix(c(10, 12, 11, 13,
                 20, 18, 22, 19), nrow=2, byrow=TRUE)
@@ -173,9 +206,9 @@ test_that("aldex warns once for deprecated scale arguments when streaming", {
   warnings <- character()
 
   withCallingHandlers(
-    aldex(Y, ~condition, data=data.frame(condition), nsample=20,
-          scale=sample.sm, s.mu=rep(0, 4), s.var=rep(0.25, 4),
-          streamsize=0.003),
+    fit <- aldex(Y, ~condition, data=data.frame(condition), nsample=20,
+                 scale=sample.sm, s.mu=rep(0, 4), s.var=rep(0.25, 4),
+                 streamsize=0.003),
     warning=function(w) {
       warnings <<- c(warnings, conditionMessage(w))
       invokeRestart("muffleWarning")
@@ -183,4 +216,5 @@ test_that("aldex warns once for deprecated scale arguments when streaming", {
   )
 
   expect_length(grep("s.var is deprecated", warnings), 1)
+  expect_identical(fit$scale.args, list(s.mu=rep(0, 4), s.sd=rep(0.5, 4)))
 })
